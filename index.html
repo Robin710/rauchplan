@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d0d0d">
+<title>Rauchplan</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* VOICE: ruhig, sachlich, ermutigend – keine Moralpredigt
+   IDEA: die Abhakliste – ein Tagesplan auf einem Zettel
+   PICTURE: Tagesfeld oben (Pastellgrün, über Plan Rot), darunter 10+1 Zeilen zum Abhaken
+   COLOUR and TYPE: wie Tagesbudget; Systemschrift, offline-sicher
+   LAYOUT: eine Spalte – Bilanz – Heute – Plan – Verlauf */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0d0d);--ink:light-dark(#0d0d0d,#f2f2f2);--mute:light-dark(#666,#9a9a9a);--line:light-dark(#e4e4e4,#262626);--card:light-dark(#f6f6f6,#171717);--pos:#d9f4e4;--neg:#ec6a6a;--posd:#0a6b3a;--negd:#b3261e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 48px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px}
+:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+.top{background:var(--pos);color:#0d0d0d;padding:max(16px,env(safe-area-inset-top)) 0 22px;transition:background .3s}
+.top.neg{background:var(--neg)}
+.top .wrap{padding-bottom:0}
+.bar1{display:flex;justify-content:space-between;align-items:center}
+.lbl{font-size:14px;font-weight:600}
+.gear{width:44px;font-size:22px;color:#0d0d0d}
+.big{font-size:clamp(40px,13vw,64px);font-weight:750;line-height:1.05;letter-spacing:-.02em;margin:6px 0 4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sub{font-size:14px;color:#333}
+.today{margin-top:18px;background:rgba(255,255,255,.55);border-radius:16px;padding:14px}
+.dayrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dayrow b{font-size:17px}
+.left{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;gap:8px}
+.left strong{font-size:26px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter{height:10px;background:rgba(0,0,0,.1);border-radius:6px;overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:#0d0d0d;border-radius:6px;transition:width .3s}
+.meter.over i{background:var(--negd)}
+h2{font-size:14px;font-weight:650;color:var(--mute);margin:26px 0 6px;display:flex;justify-content:space-between}
+h2 small{font-weight:400}
+ol{list-style:none;margin:0;padding:0}
+li.s{display:grid;grid-template-columns:48px 6.6em minmax(0,1fr);align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+.ck{width:44px;height:44px;border-radius:12px;border:2px solid var(--ink);display:grid;place-items:center;font-size:22px;font-weight:800;background:var(--bg);color:var(--bg);transition:background .15s}
+li.on .ck{background:var(--ink)}
+li.x .ck{border-style:dashed}
+li.x.on .ck{background:var(--negd);border-color:var(--negd);border-style:solid}
+.nm{font-weight:650;white-space:nowrap;font-size:15px}
+.nm em{display:block;font-style:normal;font-weight:400;font-size:12px;color:var(--mute);min-height:16px}
+li.on .nm{color:var(--mute)}
+.lab{width:100%;min-height:44px;border:1.5px solid transparent;border-radius:10px;padding:8px 10px;background:var(--card);font-size:16px}
+.lab:focus{border-color:var(--ink);background:var(--bg);outline:none}
+li.on .lab{text-decoration:line-through;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:9px 0;border-bottom:1px solid var(--line)}
+td:not(:first-child){text-align:right;white-space:nowrap}
+.p{color:var(--posd)}.n{color:var(--negd)}
+:root[data-theme=dark] .p{color:#8fe0b0}:root[data-theme=dark] .n{color:#ff8a7a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .p{color:#8fe0b0}:root:not([data-theme=light]) .n{color:#ff8a7a}}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.panel{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 16px max(24px,env(safe-area-inset-bottom))}
+.panel h3{margin:0 0 14px;font-size:22px}
+.f{margin-bottom:14px}.f label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.f small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.f input{width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
+.btn{background:var(--card);padding:0 16px;font-weight:600;width:100%;margin-top:8px}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.warn{color:var(--negd)}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 6px 6px 16px;border-radius:14px;display:none;align-items:center;gap:10px;z-index:10;max-width:92vw;min-height:44px}
+.toast.on{display:flex}.toast button{color:var(--pos);font-weight:700;padding:0 12px}
+details{margin-top:10px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,monospace;border:1.5px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="wrap">
+    <div class="bar1"><span class="lbl">Rauchplan</span><button class="gear" id="openSet" aria-label="Einstellungen">⚙︎</button></div>
+    <div class="today" style="margin-top:8px">
+      <div class="dayrow"><b id="dayName">Heute</b><span class="sub" id="lastLine"></span></div>
+      <div class="left"><span id="leftLbl">Heute noch offen</span><strong id="left">–</strong></div>
+      <div class="meter" id="meter"><i id="meterI"></i></div>
+      <div class="sub" id="extraLine" style="margin-top:6px"></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h2>Plan für heute <small>Abhaken = geraucht</small></h2>
+  <ol id="slots"></ol>
+  <p class="hint">Die Beschriftungen kannst du jeden Tag ändern. Am nächsten Tag werden sie übernommen, die Häkchen beginnen dann neu.</p>
+
+  <h2>Verlauf</h2>
+  <table><tbody id="hist"></tbody></table>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="setH">
+  <div class="panel">
+    <h3 id="setH">Einstellungen</h3>
+    <div class="f">
+      <label for="cnt">Erlaubte Zigaretten pro Tag</label>
+      <input id="cnt" type="number" inputmode="numeric" min="0" max="40">
+      <small>Plus eine Zusatzzigarette. Eine Änderung gilt ab heute.</small>
+    </div>
+    <div class="f">
+      <label for="ds">Neuer Tag beginnt um</label>
+      <input id="ds" type="number" inputmode="numeric" min="0" max="12">
+      <small>Uhrzeit (0–12). Bei 4 zählt eine Zigarette um 2 Uhr nachts noch zum Vortag.</small>
+    </div>
+    <div class="f">
+      <label for="start">Verlauf beginnt am</label>
+      <input id="start" type="date">
+    </div>
+    <button class="btn pri" id="saveSet">Speichern</button>
+    <button class="btn" id="closeSet">Abbrechen</button>
+    <details>
+      <summary>Datensicherung</summary>
+      <small style="color:var(--mute)">Die Daten liegen nur auf diesem Gerät.</small>
+      <button class="btn" id="expFile">Sicherung als Datei speichern</button>
+      <button class="btn" id="expCopy">Sicherung in Zwischenablage kopieren</button>
+      <label class="btn" style="display:flex;align-items:center;justify-content:center;border-radius:12px">Sicherung aus Datei laden<input type="file" id="impFile" accept=".json,application/json" hidden></label>
+      <textarea id="impText" placeholder="… oder Sicherung hier einfügen"></textarea>
+      <button class="btn" id="impBtn">Eingefügte Sicherung laden</button>
+      <button class="btn warn" id="reset">Alle Daten löschen</button>
+    </details>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastT"></span><button id="toastB" hidden>Rückgängig</button></div>
+
+<script>
+{
+const KEY='rauchplan.v1';
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return dk(d)};
+
+let S;
+function dayOf(ts){const d=new Date(ts);d.setHours(d.getHours()-(S?S.dayStart:4));return dk(d)}
+function blank(){const t=dayOf(Date.now());return{v:1,dayStart:4,start:t,allowed:[{from:t,n:10}],days:{},seen:{}}}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.allowed&&x.days)return x}catch(e){}return null}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Speichern nicht möglich – bitte Sicherung machen')}}
+const first=!load();
+S=load()||blank();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+const today=()=>dayOf(Date.now());
+function allowedOn(d){let n=S.allowed[0].n;for(const a of S.allowed)if(a.from<=d)n=a.n;return n}
+function dayRec(d){return S.days[d]||{c:{}}}
+function smokedOn(d){return Object.keys(dayRec(d).c).length}
+function extraUsed(d){return 'x' in dayRec(d).c}
+function diffOn(d){return allowedOn(d)-smokedOn(d)}
+function balanceTo(end){let s=0,d=S.start,i=0;while(d<=end&&i<20000){if(S.seen[d]||S.days[d])s+=diffOn(d);d=add(d,1);i++}return s}
+const sg=v=>(v>0?'+':v<0?'−':'±')+Math.abs(v);
+const dayFmt=new Intl.DateTimeFormat('de-DE',{weekday:'short',day:'numeric',month:'short'});
+function dayLabel(d){const t=today();if(d===t)return'Heute';if(d===add(t,-1))return'Gestern';return dayFmt.format(pd(d))}
+const hm=ts=>new Date(ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+function ago(ms){const m=Math.floor(ms/60000);if(m<1)return'gerade eben';if(m<60)return'vor '+m+' Min';const h=Math.floor(m/60);return'vor '+h+' Std'+(m%60?' '+(m%60)+' Min':'')}
+
+// Beschriftungen gehören zum jeweiligen Tag. Ein neuer Tag übernimmt die des letzten Tages mit Plan.
+function labelsFor(d){
+  if(S.days[d]&&S.days[d].l)return Object.assign({},S.days[d].l);
+  const ks=Object.keys(S.days).filter(x=>x<d&&S.days[x].l).sort();
+  if(ks.length)return Object.assign({},S.days[ks[ks.length-1]].l);
+  const L={};(S.labels||[]).forEach((v,i)=>{if(v)L[i]=v});if(S.extraLabel)L.x=S.extraLabel;return L;
+}
+let built='';
+function buildSlots(n){
+  const O=$('slots');O.textContent='';
+  const keys=[];for(let i=0;i<n;i++)keys.push(String(i));keys.push('x');
+  for(const k of keys){
+    const li=document.createElement('li');li.className='s'+(k==='x'?' x':'');li.dataset.k=k;
+    const b=document.createElement('button');b.className='ck';b.textContent='✓';
+    b.setAttribute('aria-label',(k==='x'?'Zusatzzigarette':'Zigarette '+(+k+1))+' abhaken');
+    b.onclick=()=>toggle(k);
+    const nm=document.createElement('div');nm.className='nm';nm.textContent=k==='x'?'Zusatz':'Zigarette '+(+k+1);
+    const em=document.createElement('em');nm.append(em);
+    const inp=document.createElement('input');inp.className='lab';inp.maxLength=60;
+    inp.placeholder=k==='x'?'nur wenn nötig':'z. B. zum Kaffee';
+    inp.setAttribute('aria-label','Beschriftung '+nm.firstChild.textContent);
+    inp.value=labelsFor(today())[k]||'';
+    inp.addEventListener('input',()=>{const t=today();const L=labelsFor(t);L[k]=inp.value;const r=S.days[t]||(S.days[t]={c:{}});r.l=L;save()});
+    li.append(b,nm,inp);O.append(li);
+  }
+  built=n+'|'+today();
+}
+
+function render(){
+  const t=today();
+  if(!S.seen[t]){S.seen[t]=1;save()}
+  const n=allowedOn(t);
+  if(built!==n+'|'+t)buildSlots(n);
+  const rec=dayRec(t);
+  for(const li of $('slots').children){
+    const ts=rec.c[li.dataset.k];
+    li.classList.toggle('on',!!ts);
+    li.querySelector('em').textContent=ts?'✓ '+hm(ts):'';
+  }
+  const sm=smokedOn(t),regular=sm-(extraUsed(t)?1:0),open=Math.max(0,n-regular);
+  $('dayName').textContent='Heute, '+dayFmt.format(pd(t));
+  const all=Object.values(rec.c);const last=all.length?Math.max(...all):0;
+  $('lastLine').textContent=last?'Letzte '+ago(Date.now()-last):'';
+  $('leftLbl').textContent='Heute noch offen';
+  $('left').textContent=open+' von '+n;
+  $('meterI').style.width=(n?Math.min(100,sm/n*100):(sm?100:0))+'%';
+  $('meter').classList.toggle('over',sm>n);
+  $('top').classList.toggle('neg',sm>n);
+  $('extraLine').textContent=extraUsed(t)?'Zusatzzigarette genutzt':'Zusatzzigarette noch frei';
+  const H=$('hist');H.textContent='';
+  let d=add(t,-1);
+  for(let i=0;i<30&&d>=S.start;i++,d=add(d,-1)){
+    const tr=document.createElement('tr');
+    const c1=document.createElement('td');c1.textContent=dayLabel(d);
+    const c2=document.createElement('td');c2.style.color='var(--mute)';
+    const c3=document.createElement('td');
+    if(S.seen[d]||S.days[d]){const df=diffOn(d);c2.textContent=smokedOn(d)+' / '+allowedOn(d);c3.textContent=sg(df);c3.className=df>0?'p':df<0?'n':''}
+    else{c2.textContent='nicht erfasst';c3.textContent='–'}
+    tr.append(c1,c2,c3);H.append(tr);
+  }
+  if(!H.children.length){const tr=document.createElement('tr');const c=document.createElement('td');c.textContent='Ab morgen siehst du hier deine Tage.';c.style.color='var(--mute)';tr.append(c);H.append(tr)}
+}
+
+function toggle(k){
+  const t=today();
+  const rec=S.days[t]||(S.days[t]={c:{}});
+  if(rec.c[k]){const old=rec.c[k];delete rec.c[k];save();render();toast('Häkchen entfernt',()=>{rec.c[k]=old;save();render()})}
+  else{rec.c[k]=Date.now();save();render();toast((k==='x'?'Zusatzzigarette':'Zigarette '+(+k+1))+' abgehakt',()=>{delete rec.c[k];save();render()})}
+}
+
+let undoFn=null,tt;
+function toast(msg,undo){
+  $('toastT').textContent=msg;undoFn=undo||null;$('toastB').hidden=!undo;
+  $('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{$('toast').classList.remove('on');undoFn=null},undo?5000:2200);
+}
+$('toastB').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.remove('on')};
+
+function openSet(){$('cnt').value=allowedOn(today());$('ds').value=S.dayStart;$('start').value=S.start;$('start').max=today();$('sheet').classList.add('on')}
+function closeSet(){$('sheet').classList.remove('on');resetArm=false;$('reset').textContent='Alle Daten löschen'}
+$('openSet').onclick=openSet;$('closeSet').onclick=closeSet;
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSet()});
+$('saveSet').onclick=()=>{
+  const n=parseInt($('cnt').value,10),ds=parseInt($('ds').value,10);
+  if(!(n>=0&&n<=40)){toast('Bitte 0 bis 40 eingeben');$('cnt').focus();return}
+  if(!(ds>=0&&ds<=12)){toast('Bitte eine Uhrzeit von 0 bis 12 eingeben');$('ds').focus();return}
+  S.dayStart=ds;
+  const t=today();
+  const st=$('start').value;if(st&&st<=t)S.start=st;
+  if(allowedOn(t)!==n){S.allowed=S.allowed.filter(a=>a.from<t);S.allowed.push({from:t,n})}
+  if(S.allowed[0].from>S.start)S.allowed[0].from=S.start;
+  save();closeSet();built='';render();toast('Gespeichert');
+};
+
+function backup(){return JSON.stringify(S)}
+$('expCopy').onclick=async()=>{try{await navigator.clipboard.writeText(backup());toast('Sicherung kopiert')}catch(e){$('impText').value=backup();$('impText').select();toast('Text unten markiert – bitte selbst kopieren')}};
+$('expFile').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='rauchplan-'+today()+'.json';document.body.append(a);a.click();a.remove();toast('Datei gespeichert')}catch(e){toast('Hier nicht möglich – nutze Kopieren')}};
+function restore(txt){try{const x=JSON.parse(txt);if(!x||!Array.isArray(x.allowed)||!x.allowed.length||typeof x.days!=='object')throw 0;S=x;S.seen=S.seen||{};S.labels=S.labels||[];save();closeSet();built='';render();toast('Sicherung geladen')}catch(e){toast('Das ist keine gültige Sicherung')}}
+$('impBtn').onclick=()=>restore($('impText').value);
+$('impFile').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(restore)};
+let resetArm=false;
+$('reset').onclick=()=>{if(!resetArm){resetArm=true;$('reset').textContent='Wirklich alles löschen? Nochmal tippen';return}S=blank();save();closeSet();built='';render();toast('Alle Daten gelöscht')};
+
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+setInterval(()=>{if(!document.hidden&&document.activeElement.className!=='lab')render()},60000);
+
+render();
+if(first)save();
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+}
+</script>
+</body>
+</html>
